@@ -1,0 +1,6 @@
+{
+  "name": "Sip Sup",
+  "description": "Bespoke OEM/ODM luxury manufacturing landing page for custom footwear, watches, and leather accessories with tailored quote inquiries, Quote Brief builder, watermarked studio portfolio, and owner console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

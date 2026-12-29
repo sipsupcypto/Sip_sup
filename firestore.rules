@@ -1,0 +1,248 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerEmail() {
+      return isVerifiedUser() && request.auth.token.email == 'syednaqeeb78601@gmail.com';
+    }
+
+    function isAdmin() {
+      return isOwnerEmail() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp;
+    }
+
+    // ---------- Entity Validators ----------
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email', 'role', 'addedAt']) &&
+        data.keys().hasOnly(['email', 'role', 'addedAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.role in ['owner', 'admin'] &&
+        isValidTimestamp(data.addedAt);
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'category', 'subtitle', 'description', 'material',
+          'moqLabel', 'leadTime', 'image', 'featured', 'variants', 'sizes',
+          'sizeLabel', 'specs', 'customOptions', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'category', 'shortTag', 'subtitle', 'description', 'material',
+          'moqLabel', 'leadTime', 'image', 'featured', 'variants', 'sizes',
+          'sizeLabel', 'specs', 'customOptions', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.category in ['shoes', 'watches', 'leather'] &&
+        (!('shortTag' in data) || (data.shortTag is string && data.shortTag.size() <= 40)) &&
+        data.subtitle is string && data.subtitle.size() >= 2 && data.subtitle.size() <= 160 &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 1200 &&
+        data.material is string && data.material.size() >= 2 && data.material.size() <= 100 &&
+        data.moqLabel is string && data.moqLabel.size() >= 2 && data.moqLabel.size() <= 60 &&
+        data.leadTime is string && data.leadTime.size() >= 2 && data.leadTime.size() <= 60 &&
+        data.image is string && data.image.size() >= 4 && data.image.size() <= 500 &&
+        data.featured is bool &&
+        data.variants is list && data.variants.size() >= 1 && data.variants.size() <= 8 &&
+        (data.variants[0] is map) &&
+        data.sizes is list && data.sizes.size() >= 1 && data.sizes.size() <= 12 &&
+        (data.sizes[0] is string) &&
+        data.sizeLabel is string && data.sizeLabel.size() >= 2 && data.sizeLabel.size() <= 40 &&
+        data.specs is list && data.specs.size() <= 12 &&
+        (data.specs.size() == 0 || data.specs[0] is map) &&
+        data.customOptions is list && data.customOptions.size() <= 10 &&
+        (data.customOptions.size() == 0 || data.customOptions[0] is string) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+          'id', 'createdAtStr', 'status', 'serviceType', 'categories',
+          'quantityTier', 'brandingNeeds', 'timeline', 'contactName',
+          'email', 'phone', 'countryCity', 'brief', 'selectedItems',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'createdAtStr', 'status', 'serviceType', 'categories',
+          'quantityTier', 'brandingNeeds', 'timeline', 'contactName',
+          'companyName', 'email', 'phone', 'countryCity', 'brief',
+          'selectedItems', 'designPreferences', 'ownerNote', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.createdAtStr is string && data.createdAtStr.size() >= 8 && data.createdAtStr.size() <= 30 &&
+        data.status in ['new', 'sampling', 'quoted', 'production', 'closed'] &&
+        data.serviceType in ['oem', 'odm', 'bespoke'] &&
+        data.categories is list && data.categories.size() >= 1 && data.categories.size() <= 3 &&
+        (data.categories[0] is string) &&
+        data.quantityTier is string && data.quantityTier.size() >= 2 && data.quantityTier.size() <= 60 &&
+        data.brandingNeeds is list && data.brandingNeeds.size() <= 10 &&
+        (data.brandingNeeds.size() == 0 || data.brandingNeeds[0] is string) &&
+        data.timeline is string && data.timeline.size() >= 2 && data.timeline.size() <= 60 &&
+        data.contactName is string && data.contactName.size() >= 2 && data.contactName.size() <= 100 &&
+        (!('companyName' in data) || (data.companyName is string && data.companyName.size() <= 120)) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 30 &&
+        data.countryCity is string && data.countryCity.size() >= 2 && data.countryCity.size() <= 100 &&
+        data.brief is string && data.brief.size() >= 5 && data.brief.size() <= 1600 &&
+        data.selectedItems is list && data.selectedItems.size() <= 20 &&
+        (data.selectedItems.size() == 0 || data.selectedItems[0] is map) &&
+        (!('designPreferences' in data) || (data.designPreferences is map && data.designPreferences.size() <= 12)) &&
+        (!('ownerNote' in data) || (data.ownerNote is string && data.ownerNote.size() <= 500)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+          'announcementEnabled', 'announcementText', 'whatsappDisplay',
+          'whatsappRaw', 'hours', 'sampleTurnaround', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'announcementEnabled', 'announcementText', 'whatsappDisplay',
+          'whatsappRaw', 'hours', 'sampleTurnaround', 'updatedAt'
+        ]) &&
+        data.announcementEnabled is bool &&
+        data.announcementText is string && data.announcementText.size() >= 2 && data.announcementText.size() <= 180 &&
+        data.whatsappDisplay is string && data.whatsappDisplay.size() >= 6 && data.whatsappDisplay.size() <= 30 &&
+        data.whatsappRaw is string && data.whatsappRaw.size() >= 8 && data.whatsappRaw.size() <= 20 &&
+        data.hours is string && data.hours.size() >= 2 && data.hours.size() <= 80 &&
+        data.sampleTurnaround is string && data.sampleTurnaround.size() >= 2 && data.sampleTurnaround.size() <= 80 &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'id', 'author', 'location', 'category', 'rating',
+          'headline', 'comment', 'createdAtStr', 'verified', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'author', 'company', 'location', 'category', 'rating',
+          'headline', 'comment', 'metricTag', 'createdAtStr', 'verified', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id.size() >= 4 && data.id.size() <= 64 &&
+        data.author is string && data.author.size() >= 2 && data.author.size() <= 80 &&
+        (!('company' in data) || (data.company is string && data.company.size() <= 100)) &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 80 &&
+        data.category in ['shoes', 'watches', 'leather'] &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        data.headline is string && data.headline.size() >= 3 && data.headline.size() <= 120 &&
+        data.comment is string && data.comment.size() >= 8 && data.comment.size() <= 900 &&
+        (!('metricTag' in data) || (data.metricTag is string && data.metricTag.size() <= 60)) &&
+        data.createdAtStr is string && data.createdAtStr.size() >= 8 && data.createdAtStr.size() <= 30 &&
+        data.verified is bool &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    // ---------- Collection Rules ----------
+
+    // Trusted Admin Registry
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(userId) && isValidAdminRecord(incoming()) && incoming().addedAt == request.time;
+      allow update: if isAdmin() && isValidId(userId) && isValidAdminRecord(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']) &&
+        incoming().addedAt == existing().addedAt;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Public Bespoke OEM/ODM Portfolio: Footwear, Watches & Leather Accessories
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if resource.data.category in ['shoes', 'watches', 'leather'];
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) &&
+        incoming().id == productId &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'shortTag', 'subtitle', 'description', 'material',
+          'moqLabel', 'leadTime', 'image', 'featured', 'variants', 'sizes',
+          'sizeLabel', 'specs', 'customOptions', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // Private Custom Quote Inquiries (PII strictly restricted to owner)
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId) && isValidInquiry(incoming()) &&
+        incoming().id == inquiryId &&
+        incoming().status == 'new' &&
+        !('ownerNote' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(inquiryId) && isValidInquiry(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'ownerNote', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+
+    // Public Client Reviews & Performance Comments
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if resource.data.category in ['shoes', 'watches', 'leather'];
+      allow create: if isValidId(reviewId) && isValidReview(incoming()) &&
+        incoming().id == reviewId &&
+        incoming().verified == false &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(reviewId) && isValidReview(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['verified']);
+      allow delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    // Storefront Settings
+    match /storeSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'storefront';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(settingId) && settingId == 'storefront' &&
+        isValidStoreSettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && settingId == 'storefront' &&
+        isValidStoreSettings(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'announcementEnabled', 'announcementText', 'whatsappDisplay',
+          'whatsappRaw', 'hours', 'sampleTurnaround', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A bespoke OEM/ODM base silhouette across footwear, watches, or leather accessories available for custom quoting.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["shoes", "watches", "leather"] },
+        "shortTag": { "type": "string", "maxLength": 40 },
+        "subtitle": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "material": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "moqLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "leadTime": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "image": { "type": "string", "minLength": 4, "maxLength": 500 },
+        "featured": { "type": "boolean" },
+        "variants": { "type": "array" },
+        "sizes": { "type": "array" },
+        "sizeLabel": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "specs": { "type": "array" },
+        "customOptions": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "subtitle",
+        "description",
+        "material",
+        "moqLabel",
+        "leadTime",
+        "image",
+        "featured",
+        "variants",
+        "sizes",
+        "sizeLabel",
+        "specs",
+        "customOptions",
+        "updatedAt"
+      ]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Private bespoke OEM/ODM custom quote inquiry containing client contact details, restricted strictly to store owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAtStr": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "status": { "type": "string", "enum": ["new", "sampling", "quoted", "production", "closed"] },
+        "serviceType": { "type": "string", "enum": ["oem", "odm", "bespoke"] },
+        "categories": { "type": "array" },
+        "quantityTier": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "brandingNeeds": { "type": "array" },
+        "timeline": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "contactName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "companyName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 30 },
+        "countryCity": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "brief": { "type": "string", "minLength": 5, "maxLength": 1600 },
+        "selectedItems": { "type": "array" },
+        "designPreferences": { "type": "object" },
+        "ownerNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "createdAtStr",
+        "status",
+        "serviceType",
+        "categories",
+        "quantityTier",
+        "brandingNeeds",
+        "timeline",
+        "contactName",
+        "email",
+        "phone",
+        "countryCity",
+        "brief",
+        "selectedItems",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Global Sip Sup atelier settings editable only by owner.",
+      "type": "object",
+      "properties": {
+        "announcementEnabled": { "type": "boolean" },
+        "announcementText": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "whatsappDisplay": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "whatsappRaw": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "hours": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "sampleTurnaround": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "announcementEnabled",
+        "announcementText",
+        "whatsappDisplay",
+        "whatsappRaw",
+        "hours",
+        "sampleTurnaround",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted owner/admin registry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "admin"] },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "addedAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Public client review and OEM/ODM performance comment for Sip Sup footwear, watches, and leather accessories.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "author": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "company": { "type": "string", "maxLength": 100 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["shoes", "watches", "leather"] },
+        "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "headline": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "comment": { "type": "string", "minLength": 8, "maxLength": 900 },
+        "metricTag": { "type": "string", "maxLength": 60 },
+        "createdAtStr": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "verified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "author",
+        "location",
+        "category",
+        "rating",
+        "headline",
+        "comment",
+        "createdAtStr",
+        "verified",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin role documents keyed by Firebase Auth UID."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public OEM/ODM portfolio across footwear, watches, and leather accessories; writable only by owner."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Private bespoke OEM/ODM quote inquiries; public create with strict validation, read/list/update/delete restricted strictly to owner."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Public client reviews and performance comments; public create (verified=false), list/get public, verify/delete restricted to owner."
+    },
+    "/storeSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Storefront configuration document ('storefront') editable only by owner."
+    }
+  }
+}
